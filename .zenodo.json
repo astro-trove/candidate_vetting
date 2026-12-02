@@ -20,25 +20,25 @@
     {
 	"name": "Shivam Panda",
 	"affiliation": "Center for Interdisciplinary Exploration and Research in Astrophysics",
-	"orcid": "0009-0000-5597-998X",
+	"orcid": "0009-0000-5597-998X"
     },
     {
 	"name": "Bhagya Subrayan",
 	"affiliation": "University of Arizona",
-	"orcid": "0000-0001-8073-8731",
+	"orcid": "0000-0001-8073-8731"
     },
     {
 	"name": "Aravind P. Ravi",
 	"affiliation": "University of Arizona",
-	"orcid": "0000-0002-7352-7845",
+	"orcid": "0000-0002-7352-7845"
     },
     {
 	"name": "Bernard Leal",
 	"affiliation": "University of Arizona",
-	"orcid": "0009-0008-6920-2053",
+	"orcid": "0009-0008-6920-2053"
     }
   ],
-  "license": "GPL 3.0",
+  "license": "GPL-3.0-or-later",
   "upload_type": "software",
   "access_right": "open"
 }
