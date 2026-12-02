@@ -37,7 +37,7 @@ dependencies = [
     "SQLAlchemy",
     "fundamentals",
     "tomtoolkit>=3.0.0",
-    "trove_mpc @ git+https://github.com/astro-trove/trove-mpc.git@v0.1.0",
+    "trove_mpc @ git+https://github.com/astro-trove/trove-mpc.git@v1.0.0",
 ]
 
 [project.optional-dependencies]
