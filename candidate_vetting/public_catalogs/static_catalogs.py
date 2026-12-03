@@ -990,7 +990,17 @@ class Ps1(StaticCatalog):
         "strm_rmeankronmag": "default_mag",  # mag col to use for pcc
     }
     mag_colname = "strm_rmeankronmag"
-    hierarchical_name_columns = ["objname", "objid"]
+    ra_colname = "photoz_ra"
+    dec_colname = "photoz_dec"
+    hierarchical_name_columns = [
+        "strm_objpopularname",
+        "strm_objname",
+        "strm_objaltname1",
+        "strm_objaltname2",
+        "strm_objaltname3",
+        "strm_objnamehms",
+        "strm_objid"
+    ]
 
     def to_standardized_catalog(self, df):
         df["filter"] = "r"
