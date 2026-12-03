@@ -1434,7 +1434,7 @@ class NedlvsQ3C(models.Model):
         db_table = "nedlvs_q3c"
 
 class Ps1Q3C(models.Model):
-    photoz_pid = models.BigIntegerField(unique=True, blank=True, null=True)
+    photoz_pid = models.BigIntegerField(primary_key=True)
     photoz_objid = models.BigIntegerField(blank=True, null=True)
     photoz_psps_objid = models.BigIntegerField(blank=True, null=True)
     photoz_ra = models.FloatField(blank=True, null=True)
