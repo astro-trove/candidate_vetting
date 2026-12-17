@@ -126,6 +126,24 @@ GALAXY_CATALOGS = [
     RomaBzcat
 ]
 
+AGN_CATALOGS = [
+    Milliquas,
+    RomaBzcat,
+    DesiDr1Quasar,
+    Ps1Qso,
+]
+
+POINT_SOURCE_CATALOGS = [
+    ("source_id", AsassnVariableStar),
+    ("targetid", DesiDr1Star),
+    ("source_id", Gaiadr3Variable),
+    ("objid", Ps1Star),
+    ("sourceid", ZtfVarStar),
+]
+
+PS_CATALOGS = [ps[1] for ps in POINT_SOURCE_CATALOGS]
+
+
 # --- EVCC (Extended Virgo Cluster Catalog) geometric association -----------
 # Constants derived once from the static evcc_q3c table (1589 rows). They let
 # us reject the ~97% of sky nowhere near Virgo with pure arithmetic, no DB hit.
@@ -393,19 +411,10 @@ def host_association(
     return ret_df
 
 
-def point_source_association(target_id: int, radius: float = 2):
+def point_source_association(target_id: int, radius: float = 2, point_source_catalogs=POINT_SOURCE_CATALOGS):
 
     target = Target.objects.get(id=target_id)
     ra, dec = target.ra, target.dec
-
-    point_source_catalogs = [
-        ("source_id", AsassnVariableStar),
-        ("targetid", DesiDr1Star),
-        ("source_id", Gaiadr3Variable),
-        ("objid", Ps1Star),
-        ("sourceid", ZtfVarStar),
-        # 2MASS point sources?
-    ]
 
     matches = {}
     for name_column, catalog in point_source_catalogs:
@@ -427,16 +436,11 @@ def point_source_association(target_id: int, radius: float = 2):
 def agn_association_2d(
         target_id: int,
         radius: float = AGN_ASSOC_RADIUS,
+        agn_catalogs: list = AGN_CATALOGS
         _verbose: bool = False,
 ):
     target = Target.objects.get(id=target_id)
     ra, dec = target.ra, target.dec
-
-    agn_catalogs = [Milliquas,
-                    RomaBzcat,
-                    DesiDr1Quasar,
-                    Ps1Qso,
-    ]
 
     # agn_matches = None
     res = []
