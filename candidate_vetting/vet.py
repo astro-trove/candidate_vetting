@@ -639,7 +639,8 @@ def run_mpc(target_id: int) -> None:
         mpc_match = None
     # if any detections, but only one or within a 12 hour window, run MPC match
     elif nphot > 0:
-        date = Time(max(dates)).mjd
+        latest_det_date = max(dates)
+        date = Time(latest_det_date).mjd
         t = Transient(target.ra, target.dec)
         mpc_match = t.minor_planet_match(date)
     # no detections --> can't do MPC match
@@ -651,6 +652,6 @@ def run_mpc(target_id: int) -> None:
         # update the score factor information
         save_score_to_targetextra(target, "mpc_match_name", mpc_match.match_name)
         save_score_to_targetextra(target, "mpc_match_sep", mpc_match.distance)
-        save_score_to_targetextra(target, "mpc_match_date", latest_det.timestamp)
+        save_score_to_targetextra(target, "mpc_match_date", latest_det_date)
     else:
         save_score_to_targetextra(target, "mpc_match_name", None)
