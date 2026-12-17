@@ -338,9 +338,11 @@ def host_association(
     pcc_threshold: float = PCC_THRESHOLD,
     galaxy_catalogs: list = GALAXY_CATALOGS,
     _verbose: bool = False,
+    save: bool = True,
 ):
     """
-    Find all of the potential hosts associated with this target
+    Find all of the potential hosts associated with this target. If save is
+    True, the matches are saved to the target's "Host Galaxies" TargetExtra
     """
 
     target = Target.objects.filter(id=target_id)[0]
@@ -407,7 +409,8 @@ def host_association(
     print(f"Galaxy table queries finished in {end - start}s")
 
     # save the host galaxy dataframe to the TargetExtra "Host Galaxies" keyword
-    _save_host_galaxy_df(ret_df, target)
+    if save:
+        _save_host_galaxy_df(ret_df, target)
     return ret_df
 
 
@@ -438,7 +441,12 @@ def agn_association_2d(
         radius: float = AGN_ASSOC_RADIUS,
         agn_catalogs: list = AGN_CATALOGS,
         _verbose: bool = False,
+        save: bool = True,
 ):
+    """
+    Find the AGN within radius of this target. If save is True, the matches
+    are saved to the target's "Associated AGN" TargetExtra
+    """
     target = Target.objects.get(id=target_id)
     ra, dec = target.ra, target.dec
 
@@ -494,8 +502,9 @@ def agn_association_2d(
     end = time.time()
     logger.info(f"AGN catalog queries finished in {end - start}s")
 
-    # save the host galaxy dataframe to the TargetExtra "Associated AGN" keyword
-    _save_associated_agn_df(ret_df, target)
+    # save the AGN dataframe to the TargetExtra "Associated AGN" keyword
+    if save:
+        _save_associated_agn_df(ret_df, target)
     return ret_df
 
 
