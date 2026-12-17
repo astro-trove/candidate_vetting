@@ -436,7 +436,7 @@ def point_source_association(target_id: int, radius: float = 2, point_source_cat
 def agn_association_2d(
         target_id: int,
         radius: float = AGN_ASSOC_RADIUS,
-        agn_catalogs: list = AGN_CATALOGS
+        agn_catalogs: list = AGN_CATALOGS,
         _verbose: bool = False,
 ):
     target = Target.objects.get(id=target_id)
