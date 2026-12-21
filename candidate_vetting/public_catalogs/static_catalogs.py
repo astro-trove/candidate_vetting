@@ -47,44 +47,12 @@ from ..models import (
 
 cosmo = settings.COSMO
 
+LS_MISSING_Z = -99  # Legacy Survey placeholder for an unknown redshift
+LS_SPECZ_ERR = 1e-3  # nominal spec-z uncertainty
 
 class _Log10(Func):
     function = "LOG10"
     template = "%(function)s(%(expressions)s)"
-
-
-LS_MISSING_Z = -99  # Legacy Survey placeholder for an unknown redshift
-LS_SPECZ_ERR = 1e-3  # nominal spec-z uncertainty
-
-
-def _ls_redshifts(df):
-    """
-    Set the z, z_err, z_neg_err, z_pos_err, and z_type columns for the Legacy
-    Survey catalogs, defaulting to the spec-z when available, otherwise using
-    the photo-z (median and 68% bounds of the photo-z PDF). Rows with neither
-    get NaN redshifts and an empty z_type.
-    """
-    has_specz = df.z_spec.notna() & (df.z_spec != LS_MISSING_Z)
-    has_photz = ~has_specz & df.z_phot_median.notna() & (df.z_phot_median != LS_MISSING_Z)
-
-    df["z"] = np.nan
-    df["z_err"] = np.nan
-    df["z_neg_err"] = np.nan
-    df["z_pos_err"] = np.nan
-    df["z_type"] = ""
-
-    df.loc[has_specz, "z"] = df.z_spec[has_specz]
-    df.loc[has_specz, ["z_err", "z_neg_err", "z_pos_err"]] = LS_SPECZ_ERR
-    df.loc[has_specz, "z_type"] = "spec-z"
-
-    df.loc[has_photz, "z"] = df.z_phot_median[has_photz]
-    df.loc[has_photz, "z_err"] = df.z_phot_std[has_photz]
-    df.loc[has_photz, "z_neg_err"] = (df.z_phot_median - df.z_phot_l68)[has_photz]
-    df.loc[has_photz, "z_pos_err"] = (df.z_phot_u68 - df.z_phot_median)[has_photz]
-    df.loc[has_photz, "z_type"] = "photo-z"
-
-    return df
-
 
 @citation(
     doi=[
@@ -1275,3 +1243,34 @@ class ZtfVarStar(StaticCatalog):
     catalog_model = ZtfVarstarQ3C
     ra_colname = "radeg"
     dec_colname = "dedeg"
+
+
+
+def _ls_redshifts(df):
+    """
+    Set the z, z_err, z_neg_err, z_pos_err, and z_type columns for the Legacy
+    Survey catalogs, defaulting to the spec-z when available, otherwise using
+    the photo-z (median and 68% bounds of the photo-z PDF). Rows with neither
+    get NaN redshifts and an empty z_type.
+    """
+    has_specz = df.z_spec.notna() & (df.z_spec != LS_MISSING_Z)
+    has_photz = ~has_specz & df.z_phot_median.notna() & (df.z_phot_median != LS_MISSING_Z)
+
+    df["z"] = np.nan
+    df["z_err"] = np.nan
+    df["z_neg_err"] = np.nan
+    df["z_pos_err"] = np.nan
+    df["z_type"] = ""
+
+    df.loc[has_specz, "z"] = df.z_spec[has_specz]
+    df.loc[has_specz, ["z_err", "z_neg_err", "z_pos_err"]] = LS_SPECZ_ERR
+    df.loc[has_specz, "z_type"] = "spec-z"
+
+    df.loc[has_photz, "z"] = df.z_phot_median[has_photz]
+    df.loc[has_photz, "z_err"] = df.z_phot_std[has_photz]
+    df.loc[has_photz, "z_neg_err"] = (df.z_phot_median - df.z_phot_l68)[has_photz]
+    df.loc[has_photz, "z_pos_err"] = (df.z_phot_u68 - df.z_phot_median)[has_photz]
+    df.loc[has_photz, "z_type"] = "photo-z"
+
+    return df
+
