@@ -981,16 +981,26 @@ class Ps1(StaticCatalog):
     name = "PS1 STRM"
     catalog_model = Ps1Q3C
     colmap = {
-        "pid": "trove_uniq",
+        "photoz_pid": "trove_uniq",
         "name": "name",
-        "ra": "ra",
-        "dec": "dec",
-        "z_phot": "z",
-        "z_err": "z_err",
-        "rmeanpsfmag": "default_mag",  # mag col to use for pcc
+        "photoz_ra": "ra",
+        "photoz_dec": "dec",
+        "photoz_z_phot": "z",
+        "photoz_z_err": "z_err",
+        "strm_rmeankronmag": "default_mag",  # mag col to use for pcc
     }
-    mag_colname = "rmeanpsfmag"
-    hierarchical_name_columns = ["objname", "objid"]
+    mag_colname = "strm_rmeankronmag"
+    ra_colname = "photoz_ra"
+    dec_colname = "photoz_dec"
+    hierarchical_name_columns = [
+        "strm_objpopularname",
+        "strm_objname",
+        "strm_objaltname1",
+        "strm_objaltname2",
+        "strm_objaltname3",
+        "strm_objnamehms",
+        "strm_objid"
+    ]
 
     def to_standardized_catalog(self, df):
         df["filter"] = "r"
@@ -1024,17 +1034,17 @@ class Ps1Galaxy(Ps1):
         query_set = super().query(ra, dec, radius)
         return query_set.filter(
             Q( # check if it is a galaxy
-                ps_score__lt=PS1_TB18_POINT_SOURCE_THRESHOLD,
-                prob_galaxy__gt=PS1_B21_DECISION_BOUNDARY,
-                prob_star__lt=PS1_B21_DECISION_BOUNDARY,
-                rmeanpsfmag__gt=0
+                photoz_ps_score__lt=PS1_TB18_POINT_SOURCE_THRESHOLD,
+                photoz_prob_galaxy__gt=PS1_B21_DECISION_BOUNDARY,
+                photoz_prob_star__lt=PS1_B21_DECISION_BOUNDARY,
+                photoz_rmeanpsfmag__gt=0
 
             ) |
             Q( # or if it is an AGN (since AGN are galaxies too!)
-                prob_galaxy__lt=PS1_B21_DECISION_BOUNDARY,
-                prob_star__lt=PS1_B21_DECISION_BOUNDARY,
-                prob_qso__gt=PS1_B21_DECISION_BOUNDARY,
-                rmeanpsfmag__gt=0,
+                photoz_prob_galaxy__lt=PS1_B21_DECISION_BOUNDARY,
+                photoz_prob_star__lt=PS1_B21_DECISION_BOUNDARY,
+                photoz_prob_qso__gt=PS1_B21_DECISION_BOUNDARY,
+                photoz_rmeanpsfmag__gt=0,
             )
         )
 
@@ -1057,10 +1067,10 @@ class Ps1Star(Ps1):
     def query(self, ra, dec, radius=RADIUS_ARCSEC):
         query_set = super().query(ra, dec, radius)
         return query_set.filter(
-            ps_score__gt=PS1_TB18_POINT_SOURCE_THRESHOLD,
-            prob_galaxy__lt=PS1_B21_DECISION_BOUNDARY,
-            prob_star__gt=PS1_B21_DECISION_BOUNDARY,
-            prob_qso__lt=PS1_B21_DECISION_BOUNDARY,
+            photoz_ps_score__gt=PS1_TB18_POINT_SOURCE_THRESHOLD,
+            photoz_prob_galaxy__lt=PS1_B21_DECISION_BOUNDARY,
+            photoz_prob_star__gt=PS1_B21_DECISION_BOUNDARY,
+            photoz_prob_qso__lt=PS1_B21_DECISION_BOUNDARY,
         )
 
 
@@ -1081,9 +1091,9 @@ class Ps1Qso(Ps1):
     def query(self, ra, dec, radius=RADIUS_ARCSEC):
         query_set = super().query(ra, dec, radius)
         return query_set.filter(
-            prob_galaxy__lt=PS1_B21_DECISION_BOUNDARY,
-            prob_star__lt=PS1_B21_DECISION_BOUNDARY,
-            prob_qso__gt=PS1_B21_DECISION_BOUNDARY,
+            photoz_prob_galaxy__lt=PS1_B21_DECISION_BOUNDARY,
+            photoz_prob_star__lt=PS1_B21_DECISION_BOUNDARY,
+            photoz_prob_qso__gt=PS1_B21_DECISION_BOUNDARY,
         )
 
 
