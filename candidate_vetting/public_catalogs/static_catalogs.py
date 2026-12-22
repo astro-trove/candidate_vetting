@@ -47,11 +47,12 @@ from ..models import (
 
 cosmo = settings.COSMO
 
+LS_MISSING_Z = -99  # Legacy Survey placeholder for an unknown redshift
+LS_SPECZ_ERR = 1e-3  # nominal spec-z uncertainty
 
 class _Log10(Func):
     function = "LOG10"
     template = "%(function)s(%(expressions)s)"
-
 
 @citation(
     doi=[
@@ -719,7 +720,8 @@ class Hecate2(StaticCatalog):
 class LsDr9North(StaticCatalog):
     """
     Northwern sweeps of Data Release 9 of the Legacy Survey, with object
-    photo-z's computed following Zhou et al 2023
+    photo-z's computed following Zhou et al 2023. Spec-z's are used when
+    available, otherwise the (median) photo-z.
     """
 
     name = "LS DR9 North"
@@ -741,22 +743,16 @@ class LsDr9North(StaticCatalog):
             "ra": "ra",
             "dec": "dec",
             "default_mag": "default_mag",
-            "z_phot_mean": "z",
-            "z_phot_std": "z_err",
         }
 
         self.mag_colname = "default_mag"
 
         # then, of course, init the super class
         super().__init__()
-        self.ogcols += ["z_phot_l68", "z_phot_u68"]
+        self.ogcols += ["z_spec", "z_phot_median", "z_phot_std", "z_phot_l68", "z_phot_u68"]
 
     def to_standardized_catalog(self, df):
-        df["z_neg_err"] = df.z_phot_mean - df.z_phot_l68
-        df["z_pos_err"] = df.z_phot_u68 - df.z_phot_mean
-
-        self.colmap["z_neg_err"] = "z_neg_err"
-        self.colmap["z_pos_err"] = "z_pos_err"
+        df = _ls_redshifts(df)
 
         df["filter"] = "r"
         df = self._standardize_df(df)
@@ -764,7 +760,6 @@ class LsDr9North(StaticCatalog):
         df["lumdist_err"] = cosmo.luminosity_distance(df.z_err).to(u.Mpc).value
         df["lumdist_neg_err"] = cosmo.luminosity_distance(df.z_neg_err).to(u.Mpc).value
         df["lumdist_pos_err"] = cosmo.luminosity_distance(df.z_pos_err).to(u.Mpc).value
-        df["z_type"] = "photo-z"
         df["submitter"] = ""
         return df
 
@@ -785,7 +780,8 @@ class LsDr9North(StaticCatalog):
 class LsDr10South(StaticCatalog):
     """
     Southern sweeps of Data Release 10 of the Legacy Survey, with object
-    photo-z's computed following Zhou et al 2023
+    photo-z's computed following Zhou et al 2023. Spec-z's are used when
+    available, otherwise the (median) photo-z.
     """
 
     name = "LS DR10 South"
@@ -807,22 +803,16 @@ class LsDr10South(StaticCatalog):
             "ra": "ra",
             "declination": "dec",
             "default_mag": "default_mag",
-            "z_phot_mean": "z",
-            "z_phot_std": "z_err",
         }
 
         self.mag_colname = "default_mag"
 
         # then, of course, init the super class
         super().__init__()
-        self.ogcols += ["z_phot_l68", "z_phot_u68"]
+        self.ogcols += ["z_spec", "z_phot_median", "z_phot_std", "z_phot_l68", "z_phot_u68"]
 
     def to_standardized_catalog(self, df):
-        df["z_neg_err"] = df.z_phot_mean - df.z_phot_l68
-        df["z_pos_err"] = df.z_phot_u68 - df.z_phot_mean
-
-        self.colmap["z_neg_err"] = "z_neg_err"
-        self.colmap["z_pos_err"] = "z_pos_err"
+        df = _ls_redshifts(df)
 
         df["filter"] = "r"
         df = self._standardize_df(df)
@@ -830,7 +820,6 @@ class LsDr10South(StaticCatalog):
         df["lumdist_err"] = cosmo.luminosity_distance(df.z_err).to(u.Mpc).value
         df["lumdist_neg_err"] = cosmo.luminosity_distance(df.z_neg_err).to(u.Mpc).value
         df["lumdist_pos_err"] = cosmo.luminosity_distance(df.z_pos_err).to(u.Mpc).value
-        df["z_type"] = "photo-z"
         df["submitter"] = ""
         return df
 
@@ -1254,3 +1243,34 @@ class ZtfVarStar(StaticCatalog):
     catalog_model = ZtfVarstarQ3C
     ra_colname = "radeg"
     dec_colname = "dedeg"
+
+
+
+def _ls_redshifts(df):
+    """
+    Set the z, z_err, z_neg_err, z_pos_err, and z_type columns for the Legacy
+    Survey catalogs, defaulting to the spec-z when available, otherwise using
+    the photo-z (median and 68% bounds of the photo-z PDF). Rows with neither
+    get NaN redshifts and an empty z_type.
+    """
+    has_specz = df.z_spec.notna() & (df.z_spec != LS_MISSING_Z)
+    has_photz = ~has_specz & df.z_phot_median.notna() & (df.z_phot_median != LS_MISSING_Z)
+
+    df["z"] = np.nan
+    df["z_err"] = np.nan
+    df["z_neg_err"] = np.nan
+    df["z_pos_err"] = np.nan
+    df["z_type"] = ""
+
+    df.loc[has_specz, "z"] = df.z_spec[has_specz]
+    df.loc[has_specz, ["z_err", "z_neg_err", "z_pos_err"]] = LS_SPECZ_ERR
+    df.loc[has_specz, "z_type"] = "spec-z"
+
+    df.loc[has_photz, "z"] = df.z_phot_median[has_photz]
+    df.loc[has_photz, "z_err"] = df.z_phot_std[has_photz]
+    df.loc[has_photz, "z_neg_err"] = (df.z_phot_median - df.z_phot_l68)[has_photz]
+    df.loc[has_photz, "z_pos_err"] = (df.z_phot_u68 - df.z_phot_median)[has_photz]
+    df.loc[has_photz, "z_type"] = "photo-z"
+
+    return df
+
